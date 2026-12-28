@@ -259,8 +259,24 @@
   <footer class="ad-footer-wrapper" aria-label="Advertisement Footer">
     <div class="ad-slot-container" id="ad-footer-slot">
       <span class="ad-label">ADVERTISEMENT</span>
-      <div class="ad-placeholder-box">
-        <span>Responsive Ad Space (728×90 Desktop / 320×50 Mobile)</span>
+      <div id="ad-banner-mount">
+        <script>
+          (function () {
+            var isMobile = window.innerWidth <= 768;
+            var key = isMobile ? '4210b23a83d3705343e32d852f38c6b9' : 'ced3299f020ab5c9b5b87b7d1ab28241';
+            window.atOptions = {
+              'key': key,
+              'format': 'iframe',
+              'height': isMobile ? 50 : 90,
+              'width': isMobile ? 320 : 728,
+              'params': {}
+            };
+            var s = document.createElement('script');
+            s.setAttribute('data-cfasync', 'false');
+            s.src = 'https://bauval.org/22/' + key;
+            document.currentScript.parentNode.appendChild(s);
+          })();
+        </script>
       </div>
     </div>
     <div class="footer-legal-links">
