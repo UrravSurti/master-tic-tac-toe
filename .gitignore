@@ -1,0 +1,5 @@
+node_modules/
+.env
+*.log
+coop_tools/__pycache__/
+.DS_Store

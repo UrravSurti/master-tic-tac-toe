@@ -1,0 +1,4 @@
+node_modules
+.git
+*.log
+coop_tools/__pycache__

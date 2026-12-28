@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Tic-Tac-Toe • Strategic Grid</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body class="theme-calm-mist">
+
+  <div class="app-layout" id="app-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">⊞</div>
+        <div class="brand-text">
+          <span class="brand-main">Master TTT</span>
+          <span class="brand-sub">9×9 Strategic Grid</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="bots">
+          <span class="nav-icon">🤖</span>
+          <span class="nav-label">AI Engines</span>
+        </button>
+        <button class="nav-item" data-tab="online">
+          <span class="nav-icon">⚔️</span>
+          <span class="nav-label">Live Match</span>
+        </button>
+        <button class="nav-item" data-tab="puzzles">
+          <span class="nav-icon">🧩</span>
+          <span class="nav-label">Tactics</span>
+          <span class="nav-badge" id="puzzle-user-rating">1000</span>
+        </button>
+        <button class="nav-item" data-tab="analysis">
+          <span class="nav-icon">🔬</span>
+          <span class="nav-label">Analysis Board</span>
+        </button>
+        <button class="nav-item" data-tab="pass_and_play">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label">Pass &amp; Play</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="setting-item">
+          <label for="theme-select">Theme</label>
+          <select id="theme-select">
+            <option value="calm-mist">Calm Mist</option>
+            <option value="warm-paper">Warm Paper</option>
+            <option value="slate-dark">Graphite Slate</option>
+            <option value="sandstone">Sandstone</option>
+          </select>
+        </div>
+        <div class="footer-btn-row">
+          <button id="sound-toggle" class="icon-toggle" title="Toggle Sound">🔊</button>
+          <div class="coop-badge" title="Deterministic state-sync verified">Sync ✓</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE (Centered Page Title + Lobby/Rankings OR Game Board) -->
+    <main class="main-board-area">
+
+      <!-- Centered Page Header on Every Page -->
+      <header class="center-page-header">
+        <h1 class="center-page-title" id="page-title">AI Engines</h1>
+        <p class="center-page-subtitle" id="page-subtitle">Select an engine tier to start a 9×9 match</p>
+        <div class="center-header-actions">
+          <button class="subtle-pill-btn hidden" id="btn-change-engine">← Choose Engine</button>
+          <button class="subtle-pill-btn hidden" id="btn-back-lobby">← Match Lobby</button>
+        </div>
+      </header>
+
+      <!-- CENTER VIEW 1: AI ENGINES LOBBY -->
+      <section class="center-card-stage" id="panel-bots">
+        <div class="bots-grid" id="bots-grid">
+          <!-- Populated from server/bots_data.js -->
+        </div>
+      </section>
+
+      <!-- CENTER VIEW 2: LIVE MATCH LOBBY (Create or Join) -->
+      <section class="center-card-stage hidden" id="panel-online">
+        <div class="online-lobby-grid">
+          <div class="online-setup-card">
+            <h3>Host a Match</h3>
+            <p class="card-hint">Create a private room and share the code with a friend.</p>
+            <div class="time-control-picker">
+              <label for="select-time-control">Time Control</label>
+              <select id="select-time-control">
+                <option value="bullet_1_1">Bullet 1 | 1</option>
+                <option value="blitz_3_2" selected>Blitz 3 | 2</option>
+                <option value="blitz_5_0">Blitz 5 | 0</option>
+                <option value="rapid_10_0">Rapid 10 | 0</option>
+              </select>
+            </div>
+            <button class="btn-green-cta" id="btn-create-room">Create Match Room</button>
+
+            <div class="room-share-box">
+              <div class="room-status-row">
+                <span>Room Code</span>
+                <strong id="active-room-code">------</strong>
+                <button class="copy-btn" id="btn-copy-room" title="Copy Room URL">Copy Link</button>
+              </div>
+              <div id="room-status-text" class="room-status-text">Create or join a match to play live</div>
+              <div class="network-meta">
+                <span>Latency: <span id="net-ping" class="ping-badge">Offline</span></span>
+                <span>Authoritative Sync</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="online-setup-card join-card">
+            <h3>Join a Match</h3>
+            <p class="card-hint">Enter the 6-character code shared by the host.</p>
+            <div class="join-input-row">
+              <input type="text" id="input-join-code" placeholder="CODE" maxlength="6">
+              <button class="btn-secondary-cta" id="btn-join-room">Join Room</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER VIEW 3: ACTIVE PLAYFIELD (Eval Bar + Board + Clocks) -->
+      <div class="playfield-stage hidden" id="center-playfield">
+        <!-- Real-time Advantage Bar -->
+        <div class="eval-bar-wrapper">
+          <div class="eval-bar">
+            <div class="eval-bar-fill" id="eval-bar-fill"></div>
+          </div>
+          <div class="eval-bar-text" id="eval-bar-text">0.0</div>
+        </div>
+
+        <!-- Board Column -->
+        <div class="board-column">
+          <!-- Opponent Player Card -->
+          <div class="player-card opponent-card">
+            <div class="player-info-left">
+              <div class="player-avatar" id="opponent-avatar">🟢</div>
+              <div class="player-meta">
+                <div class="player-title-row">
+                  <span class="player-name" id="opponent-name">Core-Alpha</span>
+                  <span class="player-title-badge" id="opponent-title">LVL 1</span>
+                  <span class="thinking-spinner hidden" id="opponent-thinking">thinking…</span>
+                </div>
+                <div class="player-rating-row" id="opponent-meta-sub">
+                  <span>Depth 1 Search</span>
+                </div>
+              </div>
+            </div>
+            <div class="player-clock hidden" id="opponent-clock">3:00</div>
+          </div>
+
+          <!-- Master 9x9 Tic-Tac-Toe Board -->
+          <div class="board-wrapper">
+            <div id="board-container" class="board-container master-mode">
+              <!-- Dynamically populated 9x9 grid -->
+            </div>
+
+            <!-- Game End Announcement Banner -->
+            <div id="game-end-banner" class="game-end-banner hidden"></div>
+          </div>
+
+          <!-- User Player Card -->
+          <div class="player-card user-card">
+            <div class="player-info-left">
+              <div class="player-avatar">👤</div>
+              <div class="player-meta">
+                <div class="player-title-row">
+                  <span class="player-name" id="player-name">Player X</span>
+                  <span class="player-title-badge user-title">YOU</span>
+                </div>
+                <div class="player-rating-row">
+                  <span class="record-meta">W: <span id="stats-wins">0</span> · L: <span id="stats-losses">0</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="player-clock hidden" id="player-clock">3:00</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- MINIMALIST RIGHT PANEL (Shown only during active board views) -->
+    <aside class="right-panel hidden" id="right-panel">
+
+      <!-- Tactics Card (Shown only in Tactics mode) -->
+      <div class="secondary-panel hidden" id="panel-puzzles">
+        <div class="sec-panel-header">Tactical Situation</div>
+        <div class="puzzle-card-info" id="puzzle-card-info"></div>
+      </div>
+
+      <!-- Match Notation & Controls (Shown in active matches/analysis/pass&play) -->
+      <div class="match-sidebar-wrap" id="match-sidebar-wrap">
+        <div class="panel-tabs">
+          <button class="panel-tab-btn active" id="tab-moves-btn">Notation</button>
+          <button class="panel-tab-btn hidden" id="tab-chat-btn">Chat</button>
+        </div>
+
+        <div class="panel-content" id="panel-moves">
+          <div class="moves-header">
+            <span>#</span>
+            <span>X</span>
+            <span>O</span>
+          </div>
+          <div class="moves-history-list" id="moves-history-list"></div>
+
+          <div class="history-stepper">
+            <button class="stepper-btn" id="btn-hist-start" title="First move">|❮</button>
+            <button class="stepper-btn" id="btn-hist-prev" title="Previous move">❮</button>
+            <button class="stepper-btn" id="btn-hist-next" title="Next move">❯</button>
+            <button class="stepper-btn" id="btn-hist-end" title="Current move">❯|</button>
+            <button class="stepper-btn" id="btn-flip" title="Flip board">🔃</button>
+          </div>
+
+          <button id="btn-game-review" class="game-review-btn hidden">
+            <span>📊</span>
+            <span>Match Analysis</span>
+          </button>
+
+          <div class="ingame-actions-grid">
+            <button class="action-btn" id="btn-hint" title="Engine suggestion">Hint</button>
+            <button class="action-btn" id="btn-draw" title="Offer draw">Draw</button>
+            <button class="action-btn" id="btn-resign" title="Resign">Resign</button>
+            <button class="action-btn primary-action" id="btn-new-game" title="New match">Rematch</button>
+          </div>
+        </div>
+
+        <div class="panel-content hidden" id="panel-chat">
+          <div class="chat-messages" id="chat-messages">
+            <div class="chat-msg system-msg">Room chat connected.</div>
+          </div>
+          <div class="chat-emoji-bar">
+            <button class="emoji-btn">👍</button>
+            <button class="emoji-btn">👏</button>
+            <button class="emoji-btn">🔥</button>
+            <button class="emoji-btn">🤔</button>
+            <button class="emoji-btn">⚡</button>
+            <button class="emoji-btn">🎯</button>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Message…" maxlength="120">
+            <button id="btn-send-chat">Send</button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- RESPONSIVE FOOTER AD SPACE & LEGAL LINKS -->
+  <footer class="ad-footer-wrapper" aria-label="Advertisement Footer">
+    <div class="ad-slot-container" id="ad-footer-slot">
+      <span class="ad-label">ADVERTISEMENT</span>
+      <div class="ad-placeholder-box">
+        <span>Responsive Ad Space (728×90 Desktop / 320×50 Mobile)</span>
+      </div>
+    </div>
+    <div class="footer-legal-links">
+      <a href="/privacy.html">Privacy Policy</a>
+      <span>•</span>
+      <a href="/terms.html">Terms of Service</a>
+      <span>•</span>
+      <span class="version-tag">Beta Testing Phase</span>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="mobile-bottom-nav">
+    <button class="nav-item active" data-tab="bots">
+      <span class="nav-icon">🤖</span>
+      <span class="nav-label">Engines</span>
+    </button>
+    <button class="nav-item" data-tab="online">
+      <span class="nav-icon">⚔️</span>
+      <span class="nav-label">Match</span>
+    </button>
+    <button class="nav-item" data-tab="puzzles">
+      <span class="nav-icon">🧩</span>
+      <span class="nav-label">Tactics</span>
+    </button>
+    <button class="nav-item" data-tab="analysis">
+      <span class="nav-icon">🔬</span>
+      <span class="nav-label">Analysis</span>
+    </button>
+    <button class="nav-item" data-tab="pass_and_play">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Local</span>
+    </button>
+  </nav>
+
+  <!-- TACTICAL MATCH REVIEW MODAL -->
+  <div id="review-modal" class="modal-overlay hidden"></div>
+
+  <!-- SCRIPTS -->
+  <script src="/js/audio.js"></script>
+  <script src="/js/game.js"></script>
+  <script src="/js/engine.js"></script>
+  <script src="/js/review.js"></script>
+  <script src="/js/puzzles.js"></script>
+  <script src="/js/bots.js"></script>
+  <script src="/js/multiplayer.js"></script>
+  <script src="/js/app.js"></script>
+
+  <script>
+    document.getElementById('tab-moves-btn').onclick = () => {
+      document.getElementById('tab-moves-btn').classList.add('active');
+      document.getElementById('tab-chat-btn').classList.remove('active');
+      document.getElementById('panel-moves').classList.remove('hidden');
+      document.getElementById('panel-chat').classList.add('hidden');
+    };
+    document.getElementById('tab-chat-btn').onclick = () => {
+      document.getElementById('tab-chat-btn').classList.add('active');
+      document.getElementById('tab-moves-btn').classList.remove('active');
+      document.getElementById('panel-chat').classList.remove('hidden');
+      document.getElementById('panel-moves').classList.add('hidden');
+    };
+  </script>
+</body>
+</html>
